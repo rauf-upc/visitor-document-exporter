@@ -1,0 +1,130 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm,headheight=18pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+\usepackage[dvipsnames]{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=CadetBlue,
+    filecolor=CadetBlue,
+    urlcolor=CadetBlue,
+    pdftitle={Visitor Pattern Document Exporter},
+    pdfauthor={Rauf Muhammad}
+}
+
+\newcommand{\projectname}{Visitor Pattern}
+\newcommand{\reportname}{Document Exporter}
+\newcommand{\studentname}{Rauf Muhammad}
+\newcommand{\coursename}{Software Engineering (300093)}
+\newcommand{\institutionname}{UPC BarcelonaTech, EETAC}
+\newcommand{\academicyear}{Academic Year 2026/2027}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textbf{Software Engineering, Visitor Pattern}}
+\fancyhead[R]{\small Document Exporter}
+\fancyfoot[L]{\small\textit{Rauf Muhammad}}
+\fancyfoot[R]{\small Page \thepage}
+\renewcommand{\headrulewidth}{0.2pt}
+\renewcommand{\footrulewidth}{0.2pt}
+\setlength{\emergencystretch}{2em}
+
+
+\definecolor{ink}{RGB}{38,73,93}
+\newcommand{\classbox}[3]{\begin{tabular}{@{}l@{}}\textbf{#1}\\[2pt]\hline\noalign{\vskip 3pt}#2\\#3\end{tabular}}
+\hyphenpenalty=10000
+\begin{document}
+\thispagestyle{fancy}
+\begin{center}
+    \vspace*{0.2cm}
+    {\LARGE\bfseries \projectname}\\[0.35cm]
+    {\Large\bfseries \reportname}\\[0.25cm]
+    {\large \studentname}\\[0.20cm]
+    {\normalsize \coursename}\\[0.10cm]
+    {\normalsize \institutionname}\\[0.10cm]
+    {\normalsize \academicyear}\\[0.20cm]
+    {\normalsize 13 December 2026}
+\end{center}
+
+
+
+\section{Visitor participants}
+The same document can be exported to HTML and Markdown. Each element stores its data and delegates formatting to a visitor. The document visits the elements in insertion order and joins the resulting blocks into a single string.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Role} & \textbf{Implementation} \\
+\midrule
+Object structure & \texttt{Document} stores a list of \texttt{DocumentElement} objects. \\
+Element interface & \texttt{DocumentElement} declares \texttt{accept(DocumentVisitor)}. \\
+Concrete elements & \texttt{Heading}, \texttt{Paragraph}, \texttt{Image} and \texttt{BulletList} each call \texttt{visitor.visit(this)}. \\
+Visitor interface & \texttt{DocumentVisitor} declares one \texttt{visit} method per element type and a method that supplies the block separator. \\
+Concrete visitors & \texttt{HtmlExporter} and \texttt{MarkdownExporter} define how each element appears in its output format. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\section{Double dispatch}
+Consider the image in the example document. The loop in \texttt{Document.export} holds a reference of type \texttt{DocumentElement}. At runtime, Java selects \texttt{Image.accept} because the current object is an image. Inside this method, the compiler selects the \texttt{visit(Image)} overload because \texttt{this} has type \texttt{Image}.
+
+Java then calls the implementation of that method on the actual visitor. For the same image, \texttt{HtmlExporter} produces an image tag and \texttt{MarkdownExporter} produces the following Markdown expression.
+\begin{center}
+\verb|![Class diagram](diagram.png)|
+\end{center}
+The result depends on both the element and the visitor. These two method calls implement double dispatch.
+\newpage
+\section{Extending the design}
+A plain text exporter only needs to implement \texttt{DocumentVisitor}. Existing elements already call its methods. A new element such as \texttt{Table} must implement \texttt{DocumentElement}. It also requires a \texttt{visit(Table)} method in the visitor interface and both exporters.
+\section{UML class diagram}
+\begin{center}
+\setlength{\tabcolsep}{3pt}
+\begin{tikzpicture}[y=0.93cm,font=\sffamily\fontsize{8.5}{10}\selectfont,
+ box/.style={draw=ink,fill=ink!4,rounded corners=2pt,inner sep=5pt,align=center},
+ dep/.style={draw=ink,dashed,semithick,-{Straight Barb}},
+ impl/.style={draw=ink,dashed,semithick,-{Triangle[open,length=2.5mm]}},
+ branch/.style={draw=ink,dashed,semithick}]
+\node[box] (main) at (0,0) {\textbf{Main}\\\underline{+ main(String[]): void}};
+\node[box] (doc) at (6,0) {\classbox{Document}{\textminus\ elements: List\textless DocumentElement\textgreater}{+ add(DocumentElement): void\\+ export(DocumentVisitor): String}};
+\node[box] (visitor) at (0,-3.3) {\classbox{\guillemotleft interface\guillemotright\ DocumentVisitor}{+ visit(Heading): String\\+ visit(Paragraph): String\\+ visit(Image): String\\+ visit(BulletList): String}{+ separator(): String}};
+\node[box] (element) at (6,-3.3) {\textbf{\guillemotleft interface\guillemotright\ DocumentElement}\\+ accept(DocumentVisitor): String};
+\draw[dep] (main) -- (doc);
+\draw[dep] (doc.south west) -- (visitor.north east);
+\draw[draw=ink,semithick,-{Straight Barb}] (doc.south) -- node[right,near end] {0..*} (element.north);
+\draw[dep] (element.west) -- (visitor.east);
+\node[box] (html) at (-1.6,-6.1) {\textbf{HtmlExporter}};
+\node[box] (md) at (1.6,-6.1) {\textbf{MarkdownExporter}};
+\draw[branch] (html.north) |- (0,-5.25) -| (md.north);
+\draw[impl] (0,-5.25) -- (visitor.south);
+\node[box] (heading) at (6,-6.2) {\classbox{Heading}{\textminus\ text: String\\\textminus\ level: int}{+ getText(): String\\+ getLevel(): int\\+ accept(DocumentVisitor): String}};
+\node[box] (para) at (11.25,-6.2) {\classbox{Paragraph}{\textminus\ text: String}{+ getText(): String\\+ accept(DocumentVisitor): String}};
+\node[box] (img) at (6,-9.6) {\classbox{Image}{\textminus\ url: String\\\textminus\ altText: String}{+ getUrl(): String\\+ getAltText(): String\\+ accept(DocumentVisitor): String}};
+\node[box] (list) at (11.25,-9.6) {\classbox{BulletList}{\textminus\ items: List\textless String\textgreater}{+ getItems(): List\textless String\textgreater\\+ accept(DocumentVisitor): String}};
+\draw[branch] (heading.north) |- (8.625,-4.5) -| (para.north);
+\draw[branch] (img.east) -- (list.west);
+\draw[branch] (8.625,-9.6) -- (8.625,-4.5);
+\draw[impl] (6,-4.5) -- (element.south);
+\end{tikzpicture}
+\end{center}
+\textbf{Figure 1.} The solid arrow shows the ordered collection. Hollow triangles indicate interface implementation. Open arrows on dashed lines indicate dependencies. Both exporters implement all five methods of \texttt{DocumentVisitor}.
+\section{Test results}
+All ten JUnit 5 tests passed. They compare exact strings for every element, empty lists, an empty document and the complete example. They also verify that repeated exports and switching formats preserve the output.
+\end{document}
